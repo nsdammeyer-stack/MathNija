@@ -867,7 +867,7 @@
             <select id="gradeSelect" class="custom-select" onchange="onGradeChange()">
               <option value="preschool">Preschool (Counting & Early Math)</option>
               <option value="grade1">1st Grade (Add/Sub to 20 & Missing Addends)</option>
-              <option value="grade2">2nd Grade (Skip Count, Make Ten & Algebra)</option>
+              <option value="grade2">2nd Grade (Skip Count, Make Ten, Algebra &amp; 3-Digit)</option>
               <option value="grade3">3rd Grade (Times Tables & Inverse Division)</option>
               <option value="grade4" selected>4th Grade (Multiplication Tricks & Geometry)</option>
               <option value="grade5">5th Grade (Decimals & Advanced Operations)</option>
@@ -1125,14 +1125,16 @@
           { id: "g2_make_ten", name: "🎯 Make Ten (Bridge to 10)" },
           { id: "g2_doubles", name: "👯 Doubles & Near-Doubles" },
           { id: "g2_mult_intro", name: "✖️ Basic Sets & Groups" },
-          { id: "g2_algebra", name: "❓ Algebra: Find the Missing Number" }
+          { id: "g2_algebra", name: "❓ Algebra: Find the Missing Number" },
+          { id: "g2_triple", name: "💯 Triple-Digit Add & Subtract (346 + 278)" }
         ],
         academy: [
           { id: "g2_skip_count", icon: "🦘", title: "Skip Counting Sequence", desc: "Keep the cadence going! Count up by 2s, 5s, or 10s to find the next missing number in line.", example: "5, 10, 15, 20, 25, ___ → 30!" },
           { id: "g2_make_ten", icon: "🎯", title: "Bridge to 10", desc: "Turn the bigger number into 10! Borrow from the other number to make 10, then add the leftovers.", example: "8 + 7 → 8 + (2 + 5) → 10 + 5 = 15" },
           { id: "g2_doubles", icon: "👯", title: "Doubles Fast-Strike", desc: "Remember twins: 6+6=12, 7+7=14, 8+8=16. For 7+8, do 7+7 and add 1!", example: "7 + 8 → (7 + 7) + 1 = 15" },
           { id: "g2_mult_intro", icon: "✖️", title: "Equal Groups & Sets", desc: "Equal groups are just repeated addition: 3 groups of 4!", example: "3 groups of 4 = 4 + 4 + 4 = 12" },
-          { id: "g2_algebra", icon: "❓", title: "Find the Missing Number", desc: "Algebra is just a number hiding! Use addition or subtraction to figure out what ? stands for.", example: "7 + ? = 15 → ? = 8" }
+          { id: "g2_algebra", icon: "❓", title: "Find the Missing Number", desc: "Algebra is just a number hiding! Use addition or subtraction to figure out what ? stands for.", example: "7 + ? = 15 → ? = 8" },
+          { id: "g2_triple", icon: "💯", title: "Triple-Digit Power", desc: "Line up hundreds, tens and ones. Start with the ones! Adding: 10 or more ones? Carry 1 ten over. Subtracting: top digit too small? Borrow 1 ten (that's 10 ones).", example: "346 + 278 → ones 14 (carry 1), tens 12 (carry 1), hundreds 6 = 624" }
         ]
       },
       grade3: {
@@ -1823,7 +1825,7 @@
       // 3. 2ND GRADE (Micah)
       if (currentGrade === "grade2") {
         let chosen = selectedRule === "mixed" 
-          ? ["g2_skip_count", "g2_make_ten", "g2_doubles", "g2_mult_intro", "g2_algebra"][Math.floor(Math.random() * 5)] 
+          ? ["g2_skip_count", "g2_make_ten", "g2_doubles", "g2_mult_intro", "g2_algebra", "g2_triple"][Math.floor(Math.random() * 6)]
           : selectedRule;
         const tier = difficultyTier(chosen);
 
@@ -1963,6 +1965,50 @@
               rule: "g2_algebra"
             };
           }
+        } else if (chosen === "g2_triple") {
+          // Tier 0: no carrying/borrowing. Tier 1: exactly one. Tier 2: two.
+          const rnd = (lo, hi) => Math.floor(Math.random() * (hi - lo + 1)) + lo;
+          const isAdd = Math.random() < 0.5;
+          const wanted = tier;
+          let a = 0, b = 0;
+          for (let tries = 0; tries < 500; tries++) {
+            if (isAdd) {
+              a = rnd(100, 899);
+              b = rnd(100, 999 - a);
+              if (b < 100) continue;
+              const c1 = (a % 10) + (b % 10) >= 10 ? 1 : 0;
+              const c2 = (Math.floor(a / 10) % 10) + (Math.floor(b / 10) % 10) + c1 >= 10 ? 1 : 0;
+              if (c1 + c2 === wanted) break;
+            } else {
+              a = rnd(200, 999);
+              b = rnd(100, a - 1);
+              const o = (a % 10) < (b % 10) ? 1 : 0;
+              const t = (Math.floor(a / 10) % 10) - o < (Math.floor(b / 10) % 10) ? 1 : 0;
+              if (o + t === wanted) break;
+            }
+          }
+          const hA = Math.floor(a / 100) * 100, tA = Math.floor(a / 10) % 10 * 10, oA = a % 10;
+          const hB = Math.floor(b / 100) * 100, tB = Math.floor(b / 10) % 10 * 10, oB = b % 10;
+          if (isAdd) {
+            return {
+              text: `${a} + ${b}`,
+              subText: `(${hA} + ${hB}) + (${tA} + ${tB}) + (${oA} + ${oB}) = ?`,
+              leadingPrompt: wanted === 0 ? `“Hundreds, tens, ones — add each place!”` : `“Start with the ones! Carry if you reach 10!”`,
+              answer: a + b,
+              hint: `Ones first: ${oA} + ${oB} = ${oA + oB}${oA + oB >= 10 ? " — write the ones digit and carry 1 ten!" : "."} Then the tens, then the hundreds.`,
+              rule: "g2_triple"
+            };
+          }
+          return {
+            text: `${a} - ${b}`,
+            subText: `Line up hundreds, tens & ones. Start with the ones!`,
+            leadingPrompt: wanted === 0 ? `“Take away each place: hundreds, tens, ones!”` : `“Top digit too small? Borrow a ten!”`,
+            answer: a - b,
+            hint: oA < oB
+              ? `Ones: ${oA} is smaller than ${oB}, so borrow 1 ten → ${oA + 10} - ${oB} = ${oA + 10 - oB}. Then do the tens (one less now!) and the hundreds.`
+              : `Ones: ${oA} - ${oB} = ${oA - oB}. Then the tens, then the hundreds.`,
+            rule: "g2_triple"
+          };
         } else {
           const a = Math.floor(Math.random() * (tier === 0 ? 4 : tier === 1 ? 5 : 6)) + (tier === 2 ? 3 : 2);
           const b = tier === 0 ? [3, 4, 5][Math.floor(Math.random() * 3)] : tier === 1 ? Math.floor(Math.random() * 4) + 3 : Math.floor(Math.random() * 6) + 4;
