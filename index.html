@@ -1138,7 +1138,10 @@
           { id: "g2_doubles", name: "👯 Doubles & Near-Doubles" },
           { id: "g2_mult_intro", name: "✖️ Basic Sets & Groups" },
           { id: "g2_algebra", name: "❓ Algebra: Find the Missing Number" },
-          { id: "g2_triple", name: "💯 Triple-Digit Add & Subtract (346 + 278)" }
+          { id: "g2_add3", name: "💯 3-Digit Addition (no regrouping: 324 + 152)" },
+          { id: "g2_add3_regroup", name: "💯 3-Digit Addition with Regrouping (346 + 278)" },
+          { id: "g2_sub3", name: "➖ 3-Digit Subtraction (no regrouping: 586 − 143)" },
+          { id: "g2_sub3_regroup", name: "➖ 3-Digit Subtraction with Regrouping (524 − 168)" }
         ],
         academy: [
           { id: "g2_skip_count", icon: "🦘", title: "Skip Counting Sequence", desc: "Keep the cadence going! Count up by 2s, 5s, or 10s to find the next missing number in line.", example: "5, 10, 15, 20, 25, ___ → 30!" },
@@ -1146,7 +1149,10 @@
           { id: "g2_doubles", icon: "👯", title: "Doubles Fast-Strike", desc: "Remember twins: 6+6=12, 7+7=14, 8+8=16. For 7+8, do 7+7 and add 1!", example: "7 + 8 → (7 + 7) + 1 = 15" },
           { id: "g2_mult_intro", icon: "✖️", title: "Equal Groups & Sets", desc: "Equal groups are just repeated addition: 3 groups of 4!", example: "3 groups of 4 = 4 + 4 + 4 = 12" },
           { id: "g2_algebra", icon: "❓", title: "Find the Missing Number", desc: "Algebra is just a number hiding! Use addition or subtraction to figure out what ? stands for.", example: "7 + ? = 15 → ? = 8" },
-          { id: "g2_triple", icon: "💯", title: "Triple-Digit Power", desc: "Line up hundreds, tens and ones. Start with the ones! Adding: 10 or more ones? Carry 1 ten over. Subtracting: top digit too small? Borrow 1 ten (that's 10 ones).", example: "346 + 278 → ones 14 (carry 1), tens 12 (carry 1), hundreds 6 = 624" }
+          { id: "g2_add3", icon: "💯", title: "3-Digit Addition", desc: "Stack the numbers so hundreds, tens and ones line up. Add the ones first, then the tens, then the hundreds!", example: "324 + 152 → ones 6, tens 7, hundreds 4 = 476" },
+          { id: "g2_add3_regroup", icon: "💯", title: "Regrouping (Carrying)", desc: "If a column adds up to 10 or more, write the ones digit and carry 1 ten to the next column!", example: "346 + 278 → ones 14 (carry 1), tens 12 (carry 1), hundreds 6 = 624" },
+          { id: "g2_sub3", icon: "➖", title: "3-Digit Subtraction", desc: "Stack the numbers so the places line up. Take away the ones, then the tens, then the hundreds!", example: "586 − 143 → ones 3, tens 4, hundreds 4 = 443" },
+          { id: "g2_sub3_regroup", icon: "➖", title: "Regrouping (Borrowing)", desc: "Top digit too small? Borrow 1 ten from the next column — that gives you 10 more ones!", example: "524 − 168 → 14 − 8 = 6, 11 − 6 = 5, 4 − 1 = 3 → 356" }
         ]
       },
       grade3: {
@@ -1837,7 +1843,7 @@
       // 3. 2ND GRADE (Micah)
       if (currentGrade === "grade2") {
         let chosen = selectedRule === "mixed" 
-          ? ["g2_skip_count", "g2_make_ten", "g2_doubles", "g2_mult_intro", "g2_algebra", "g2_triple"][Math.floor(Math.random() * 6)]
+          ? ["g2_skip_count", "g2_make_ten", "g2_doubles", "g2_mult_intro", "g2_algebra", "g2_add3", "g2_add3_regroup"][Math.floor(Math.random() * 7)]
           : selectedRule;
         const tier = difficultyTier(chosen);
 
@@ -1977,51 +1983,56 @@
               rule: "g2_algebra"
             };
           }
-        } else if (chosen === "g2_triple") {
-          // Tier 0: no carrying/borrowing. Tier 1: exactly one. Tier 2: two.
+        } else if (["g2_add3", "g2_add3_regroup", "g2_sub3", "g2_sub3_regroup"].includes(chosen)) {
+          // No-regrouping skills never carry/borrow. Regrouping skills: tier 0 = one
+          // regroup in the ones, tier 1 = one regroup (ones or tens), tier 2 = two.
           const rnd = (lo, hi) => Math.floor(Math.random() * (hi - lo + 1)) + lo;
-          const isAdd = Math.random() < 0.5;
-          const wanted = tier;
+          const isAdd = chosen !== "g2_sub3" && chosen !== "g2_sub3_regroup";
+          const regroup = chosen.endsWith("_regroup");
+          const rule = chosen;
+          const fits = (r1, r2) => !regroup ? r1 + r2 === 0
+            : tier === 0 ? r1 === 1 && r2 === 0
+            : tier === 1 ? r1 + r2 === 1
+            : r1 + r2 === 2;
           let a = 0, b = 0;
-          for (let tries = 0; tries < 500; tries++) {
+          for (let tries = 0; tries < 1000; tries++) {
             if (isAdd) {
               a = rnd(100, 899);
               b = rnd(100, 999 - a);
               if (b < 100) continue;
               const c1 = (a % 10) + (b % 10) >= 10 ? 1 : 0;
               const c2 = (Math.floor(a / 10) % 10) + (Math.floor(b / 10) % 10) + c1 >= 10 ? 1 : 0;
-              if (c1 + c2 === wanted) break;
+              if (fits(c1, c2)) break;
             } else {
               a = rnd(200, 999);
               b = rnd(100, a - 1);
               const o = (a % 10) < (b % 10) ? 1 : 0;
               const t = (Math.floor(a / 10) % 10) - o < (Math.floor(b / 10) % 10) ? 1 : 0;
-              if (o + t === wanted) break;
+              if (fits(o, t)) break;
             }
           }
-          const hA = Math.floor(a / 100) * 100, tA = Math.floor(a / 10) % 10 * 10, oA = a % 10;
-          const hB = Math.floor(b / 100) * 100, tB = Math.floor(b / 10) % 10 * 10, oB = b % 10;
+          const oA = a % 10, oB = b % 10;
           if (isAdd) {
             return {
               text: `${a} + ${b}`,
-              subText: `(${hA} + ${hB}) + (${tA} + ${tB}) + (${oA} + ${oB}) = ?`,
-              leadingPrompt: wanted === 0 ? `“Hundreds, tens, ones — add each place!”` : `“Start with the ones! Carry if you reach 10!”`,
+              subText: regroup ? `Start with the ones! Carry if you reach 10.` : `Add the ones, then the tens, then the hundreds!`,
+              leadingPrompt: regroup ? `“Start with the ones! Carry if you reach 10!”` : `“Hundreds, tens, ones — add each place!”`,
               answer: a + b,
               stacked: { top: a, bottom: b, op: "+" },
-              hint: `Ones first: ${oA} + ${oB} = ${oA + oB}${oA + oB >= 10 ? " — write the ones digit and carry 1 ten!" : "."} Then the tens, then the hundreds.`,
-              rule: "g2_triple"
+              hint: `Ones first: ${oA} + ${oB} = ${oA + oB}${oA + oB >= 10 ? " — write the " + ((oA + oB) % 10) + " and carry 1 ten!" : "."} Then the tens, then the hundreds.`,
+              rule
             };
           }
           return {
             text: `${a} - ${b}`,
-            subText: `Line up hundreds, tens & ones. Start with the ones!`,
-            leadingPrompt: wanted === 0 ? `“Take away each place: hundreds, tens, ones!”` : `“Top digit too small? Borrow a ten!”`,
+            subText: regroup ? `Start with the ones! Borrow if the top digit is too small.` : `Take away the ones, then the tens, then the hundreds!`,
+            leadingPrompt: regroup ? `“Top digit too small? Borrow a ten!”` : `“Take away each place: hundreds, tens, ones!”`,
             answer: a - b,
             stacked: { top: a, bottom: b, op: "−" },
             hint: oA < oB
               ? `Ones: ${oA} is smaller than ${oB}, so borrow 1 ten → ${oA + 10} - ${oB} = ${oA + 10 - oB}. Then do the tens (one less now!) and the hundreds.`
               : `Ones: ${oA} - ${oB} = ${oA - oB}. Then the tens, then the hundreds.`,
-            rule: "g2_triple"
+            rule
           };
         } else {
           const a = Math.floor(Math.random() * (tier === 0 ? 4 : tier === 1 ? 5 : 6)) + (tier === 2 ? 3 : 2);
