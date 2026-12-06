@@ -438,6 +438,18 @@
       max-width: 480px;
     }
 
+    .stacked-problem {
+      display: inline-grid;
+      grid-template-columns: auto repeat(3, 1.2ch);
+      column-gap: 0;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+      text-align: center;
+    }
+    .stacked-problem .place-label { font-size: 0.32em; color: #64748b; letter-spacing: 0; align-self: end; }
+    .stacked-problem .bottom-row { border-bottom: 0.08em solid #f8fafc; padding-bottom: 0.05em; }
+    .stacked-problem .answer-row { color: #334155; }
+
     .problem-box {
       font-family: 'Fredoka', cursive;
       font-size: 3.2rem;
@@ -1995,6 +2007,7 @@
               subText: `(${hA} + ${hB}) + (${tA} + ${tB}) + (${oA} + ${oB}) = ?`,
               leadingPrompt: wanted === 0 ? `“Hundreds, tens, ones — add each place!”` : `“Start with the ones! Carry if you reach 10!”`,
               answer: a + b,
+              stacked: { top: a, bottom: b, op: "+" },
               hint: `Ones first: ${oA} + ${oB} = ${oA + oB}${oA + oB >= 10 ? " — write the ones digit and carry 1 ten!" : "."} Then the tens, then the hundreds.`,
               rule: "g2_triple"
             };
@@ -2004,6 +2017,7 @@
             subText: `Line up hundreds, tens & ones. Start with the ones!`,
             leadingPrompt: wanted === 0 ? `“Take away each place: hundreds, tens, ones!”` : `“Top digit too small? Borrow a ten!”`,
             answer: a - b,
+            stacked: { top: a, bottom: b, op: "−" },
             hint: oA < oB
               ? `Ones: ${oA} is smaller than ${oB}, so borrow 1 ten → ${oA + 10} - ${oB} = ${oA + 10 - oB}. Then do the tens (one less now!) and the hundreds.`
               : `Ones: ${oA} - ${oB} = ${oA - oB}. Then the tens, then the hundreds.`,
@@ -2301,10 +2315,24 @@
       return { text: "10 + 10", subText: "", answer: 20, hint: "Add the two tens together.", rule: "mixed" };
     }
 
+    function showProblemText(elem, prob) {
+      if (!elem) return;
+      if (!prob.stacked) { elem.textContent = prob.text; return; }
+      const { top, bottom, op } = prob.stacked;
+      const digits = n => String(n).padStart(3, " ").split("").map(d => d === " " ? "&nbsp;" : d);
+      const cells = (arr, cls) => arr.map(d => `<span class="${cls}">${d}</span>`).join("");
+      elem.innerHTML = `<span class="stacked-problem" role="img" aria-label="${prob.text}">`
+        + `<span></span>${cells(["H", "T", "O"], "place-label")}`
+        + `<span></span>${cells(digits(top), "")}`
+        + `<span class="bottom-row" style="padding-right: 0.2em">${op}</span>${cells(digits(bottom), "bottom-row")}`
+        + `<span></span>${cells(["?", "?", "?"], "answer-row")}`
+        + `</span>`;
+    }
+
     function renderProblem() {
       currentProblem = generateProblem();
       const probElem = document.getElementById("problemDisplay");
-      if (probElem) probElem.textContent = currentProblem.text;
+      showProblemText(probElem, currentProblem);
 
       const diagramElem = document.getElementById("problemDiagram");
       if (diagramElem) diagramElem.innerHTML = currentProblem.diagram || "";
@@ -2596,7 +2624,7 @@
 
     function nextSpeedProblem() {
       currentSpeedProblem = generateProblem();
-      document.getElementById("speedProblemDisplay").textContent = currentSpeedProblem.text;
+      showProblemText(document.getElementById("speedProblemDisplay"), currentSpeedProblem);
       const speedDiagram = document.getElementById("speedProblemDiagram");
       if (speedDiagram) speedDiagram.innerHTML = currentSpeedProblem.diagram || "";
       document.getElementById("speedAnswerInput").value = "";
